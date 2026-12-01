@@ -22,6 +22,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install Swift 6.4.2
+        uses: g-cqd/swift-ci/setup-swift@3d64d23943c3255010a63547be885784f512055b # swift-ci 3d64d23
+        with:
+          swift-version: "6.4.2"
+
       # --- Lint ---
 
       - name: swift-format
@@ -54,6 +59,11 @@ jobs:
       # version.txt (and Sources/GitHooksCLI/Version.swift) in a normal commit;
       # CI tags v$VERSION and publishes a GitHub Release if that tag does not
       # yet exist. CI never commits back to the repo and never auto-bumps.
+
+      - name: Install Swift 6.4.2
+        uses: g-cqd/swift-ci/setup-swift@3d64d23943c3255010a63547be885784f512055b # swift-ci 3d64d23
+        with:
+          swift-version: "6.4.2"
 
       - name: Determine version
         id: version
