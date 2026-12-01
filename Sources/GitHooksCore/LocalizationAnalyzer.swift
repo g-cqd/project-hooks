@@ -1,3 +1,4 @@
+import AemiRegex
 import Foundation
 
 /// Static analyser that flags SwiftUI string-literal call sites missing.
@@ -152,6 +153,34 @@ public struct LocalizationAnalyzer: Sendable {
         "Bundle.main.localizedString(",
     ]
 
+    /// Pre-compiled linear-time `AemiRegex.Pattern`s for API checks (compiled once, zero ReDoS / ICU overhead).
+    private static let compiledAPIs: [(String, Pattern)] = apis.compactMap { api, pattern in
+        guard let compiled = try? Pattern(pattern) else { return nil }
+        return (api, compiled)
+    }
+
+    private static let compiledDeclNamePatterns: [Pattern] = [
+        #"\bvar\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:String|LocalizedStringResource)\b"#,
+        #"\blet\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:String|LocalizedStringResource)\b"#,
+        #"\bfunc\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^)]*\)\s*(?:async\s+)?(?:throws\s+)?->\s*(?:String|LocalizedStringResource)\b"#,
+    ].compactMap { try? Pattern($0) }
+
+    private static let compiledBareReturnPatterns: [(String, Pattern)] = bareReturnPatterns.compactMap {
+        kind, pattern in
+        guard let compiled = try? Pattern(pattern) else { return nil }
+        return (kind, compiled)
+    }
+
+    private static let compiledCaseHeadPattern: Pattern? = try? Pattern(#"\bcase\b[^:{\n]+:$"#)
+
+    private static let compiledScopeKindPatterns: [(String, Pattern)] = [
+        ("LocalizedStringResource", #":\s*LocalizedStringResource\s*\{|->\s*LocalizedStringResource\s*\{"#),
+        ("String", #":\s*String\s*\{|->\s*String\s*\{"#),
+    ].compactMap { kind, pattern in
+        guard let compiled = try? Pattern(pattern) else { return nil }
+        return (kind, compiled)
+    }
+
     // MARK: - Properties
 
     public let roots: [URL]
@@ -282,12 +311,9 @@ public struct LocalizationAnalyzer: Sendable {
                 continue
             }
 
-            for (api, pattern) in Self.apis {
-                guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-                let range = NSRange(line.startIndex..<line.endIndex, in: line)
-                regex.enumerateMatches(in: line, options: [], range: range) { match, _, _ in
-                    guard let match, match.numberOfRanges > 1 else { return }
-                    guard let snippetRange = Range(match.range(at: 1), in: line) else { return }
+            for (api, regex) in Self.compiledAPIs {
+                for match in regex.matches(in: line) {
+                    guard let snippetRange = match.range(ofGroup: 1, in: line) else { continue }
                     let snippet = String(line[snippetRange])
                     let column = line.distance(from: line.startIndex, to: snippetRange.lowerBound) + 1
                     issues.append(
@@ -481,17 +507,9 @@ public struct LocalizationAnalyzer: Sendable {
     /// name says "icon" / "id" / "key", the body holds non-user-facing
     /// identifiers and the rule should stay quiet.
     private static func matchedDeclName(in line: String) -> String? {
-        let patterns = [
-            #"\bvar\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:String|LocalizedStringResource)\b"#,
-            #"\blet\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:String|LocalizedStringResource)\b"#,
-            #"\bfunc\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^)]*\)\s*(?:async\s+)?(?:throws\s+)?->\s*(?:String|LocalizedStringResource)\b"#,
-        ]
-        for pattern in patterns {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-            let range = NSRange(line.startIndex..<line.endIndex, in: line)
-            if let match = regex.firstMatch(in: line, options: [], range: range),
-                match.numberOfRanges > 1,
-                let nameRange = Range(match.range(at: 1), in: line)
+        for regex in Self.compiledDeclNamePatterns {
+            if let match = regex.firstMatch(in: line),
+                let nameRange = match.range(ofGroup: 1, in: line)
             {
                 return String(line[nameRange])
             }
@@ -560,14 +578,11 @@ public struct LocalizationAnalyzer: Sendable {
         // categories) are filtered post-match — they're indistinguishable
         // from user-facing text in regex but trivial to recognise by
         // character class.
-        for (subKind, pattern) in Self.bareReturnPatterns {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-            let range = NSRange(line.startIndex..<line.endIndex, in: line)
-            regex.enumerateMatches(in: line, options: [], range: range) { match, _, _ in
-                guard let match, match.numberOfRanges > 1 else { return }
-                guard let snippetRange = Range(match.range(at: 1), in: line) else { return }
+        for (subKind, regex) in Self.compiledBareReturnPatterns {
+            for match in regex.matches(in: line) {
+                guard let snippetRange = match.range(ofGroup: 1, in: line) else { continue }
                 let snippet = String(line[snippetRange])
-                if Self.looksLikeIdentifier(snippet) { return }
+                if Self.looksLikeIdentifier(snippet) { continue }
                 let column = line.distance(from: line.startIndex, to: snippetRange.lowerBound) + 1
                 issues.append(
                     Issue(
@@ -586,9 +601,8 @@ public struct LocalizationAnalyzer: Sendable {
         // Tolerate trailing whitespace and a `// comment` tail.
         let trimmedTail = Self.strippingTrailingLineComment(from: line)
             .trimmingCharacters(in: .whitespaces)
-        if let regex = try? NSRegularExpression(pattern: #"\bcase\b[^:{\n]+:$"#),
-            regex.firstMatch(in: trimmedTail, options: [], range: NSRange(location: 0, length: trimmedTail.utf16.count))
-                != nil
+        if let regex = Self.compiledCaseHeadPattern,
+            regex.firstMatch(in: trimmedTail) != nil
         {
             awaitingLiteralAfterCase = true
         }
@@ -605,14 +619,8 @@ public struct LocalizationAnalyzer: Sendable {
         // lines (rare) fall back to next-line detection on the brace
         // line itself, which our patterns don't match — known limit,
         // accept the false-negative for now.
-        let patterns: [(String, String)] = [
-            ("LocalizedStringResource", #":\s*LocalizedStringResource\s*\{|->\s*LocalizedStringResource\s*\{"#),
-            ("String", #":\s*String\s*\{|->\s*String\s*\{"#),
-        ]
-        for (kind, pattern) in patterns {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-            let range = NSRange(line.startIndex..<line.endIndex, in: line)
-            if regex.firstMatch(in: line, options: [], range: range) != nil {
+        for (kind, regex) in Self.compiledScopeKindPatterns {
+            if regex.firstMatch(in: line) != nil {
                 return kind
             }
         }

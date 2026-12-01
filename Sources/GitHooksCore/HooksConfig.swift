@@ -1,6 +1,6 @@
+import AemiYAML
 import Darwin
 import Foundation
-import Yams
 
 /// Configuration loaded from `.project-hooks.yml` in the repo root.
 ///
@@ -448,7 +448,7 @@ extension HooksConfig {
         }
 
         let contents = try String(contentsOfFile: path, encoding: .utf8)
-        guard let dict = try Yams.load(yaml: contents) as? [String: Any] else {
+        guard let dict = try loadYAMLObject(contents) else {
             return HooksConfig()
         }
 
@@ -505,7 +505,7 @@ extension HooksConfig {
 
     /// Parse YAML string into HooksConfig.
     public static func parse(yaml: String) throws -> HooksConfig {
-        guard let dict = try Yams.load(yaml: yaml) as? [String: Any] else {
+        guard let dict = try loadYAMLObject(yaml) else {
             return HooksConfig()
         }
 
@@ -513,6 +513,42 @@ extension HooksConfig {
         let prePush = parsePrePush(dict["pre-push"] as? [String: Any])
 
         return HooksConfig(preCommit: preCommit, prePush: prePush)
+    }
+
+    /// Parses YAML text using `AemiYAML` into a `[String: Any]` root mapping (preserving exact config semantics
+    /// without external `Yams` / `libyaml`).
+    private static func loadYAMLObject(_ yaml: String) throws -> [String: Any]? {
+        let doc = try YAMLDocument(parsing: yaml)
+        return toFoundation(doc.root) as? [String: Any]
+    }
+
+    private static func toFoundation(_ value: YAMLValue) -> Any {
+        switch value.kind {
+            case .mapping:
+                var dict: [String: Any] = [:]
+                for (k, v) in value.entries {
+                    if let key = k.text {
+                        dict[key] = toFoundation(v)
+                    }
+                }
+                return dict
+            case .sequence:
+                return value.elements.map(toFoundation)
+            case .scalar(let scalarKind):
+                switch scalarKind {
+                    case .null:
+                        return NSNull()
+                    case .bool:
+                        return value.bool ?? false
+                    case .int:
+                        if let i = value.integer { return Int(i) }
+                        return value.text ?? ""
+                    case .float:
+                        return value.double ?? 0.0
+                    case .string, .timestamp:
+                        return value.text ?? ""
+                }
+        }
     }
 
     private static func parsePreCommit(_ dict: [String: Any]?) -> PreCommitConfig {

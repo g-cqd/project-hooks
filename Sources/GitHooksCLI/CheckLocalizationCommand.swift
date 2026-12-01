@@ -1,3 +1,4 @@
+import AemiJSON
 import ArgumentParser
 import Foundation
 import GitHooksCore
@@ -96,17 +97,28 @@ struct CheckLocalizationCommand: ParsableCommand {
                     )
                 }
             case .json:
-                let payload = issues.map { issue in
-                    [
-                        "file": issue.file.path,
-                        "line": issue.line,
-                        "column": issue.column,
-                        "snippet": issue.snippet,
-                        "api": issue.api,
-                        "kind": issue.kind.rawValue,
-                    ] as [String: Any]
+                struct IssuePayload: Encodable {
+                    let api: String
+                    let column: Int
+                    let file: String
+                    let kind: String
+                    let line: Int
+                    let snippet: String
                 }
-                let data = try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])
+                let payload = issues.map { issue in
+                    IssuePayload(
+                        api: issue.api,
+                        column: issue.column,
+                        file: issue.file.path,
+                        kind: issue.kind.rawValue,
+                        line: issue.line,
+                        snippet: issue.snippet,
+                    )
+                }
+                var encoder = AemiJSON.JSONEncoder()
+                encoder.prettyPrinted = true
+                encoder.options.keyOrder = .sorted
+                let data = try encoder.encode(payload)
                 FileHandle.standardOutput.write(data)
                 FileHandle.standardOutput.write(Data("\n".utf8))
         }

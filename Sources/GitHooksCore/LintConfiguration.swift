@@ -1,5 +1,5 @@
+import AemiYAML
 import Foundation
-import Yams
 
 /// The files that decide what a linter reports, besides the files it lints.
 public enum LintConfiguration {

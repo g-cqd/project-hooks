@@ -26,3 +26,5 @@ DerivedData/
 
 # Local tooling
 .claude/
+
+.build

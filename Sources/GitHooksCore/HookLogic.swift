@@ -1,3 +1,4 @@
+import AemiJSON
 import Foundation
 
 public struct GitPushUpdate: Equatable {
@@ -79,10 +80,21 @@ public enum HookLogic {
 
     // MARK: - XCTestPlan bundle resolution
 
+    private struct XCTestPlanFile: Decodable {
+        struct Entry: Decodable {
+            struct Target: Decodable {
+                let name: String?
+                let identifier: String?
+            }
+            let target: Target?
+        }
+        let testTargets: [Entry]?
+    }
+
     public static func parseBundles(fromXCTestPlanData data: Data) -> [String]? {
         guard
-            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let testTargets = json["testTargets"] as? [[String: Any]]
+            let plan = try? AemiJSON.JSONDecoder().decode(XCTestPlanFile.self, from: [UInt8](data)),
+            let testTargets = plan.testTargets
         else {
             return nil
         }
@@ -91,10 +103,10 @@ public enum HookLogic {
         var seen = Set<String>()
 
         for testTarget in testTargets {
-            guard let target = testTarget["target"] as? [String: Any] else { continue }
+            guard let target = testTarget.target else { continue }
 
-            let name = target["name"] as? String
-            let identifier = target["identifier"] as? String
+            let name = target.name
+            let identifier = target.identifier
 
             let candidate: String? =
                 if let name, !name.isEmpty {

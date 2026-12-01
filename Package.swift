@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.3
 import PackageDescription
 
 let package = Package(
@@ -12,19 +12,33 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
-        .package(url: "https://github.com/jpsim/Yams.git", from: "6.2.2"),
+        .package(
+            url: "https://github.com/g-cqd/AemiRegex.git",
+            revision: "40377392114d22be1af942a03b4fb8d235026363"
+        ),
+        .package(
+            url: "https://github.com/g-cqd/AemiJSON.git",
+            revision: "1889f9e4697a39df43ef8c1ddaae66b60d008e02"
+        ),
+        .package(
+            url: "https://github.com/g-cqd/AemiHMMML.git",
+            revision: "6c6c82510de5f34eac271b2b30a495c74c1dd8ce"
+        ),
     ],
     targets: [
         .target(
             name: "GitHooksCore",
             dependencies: [
-                .product(name: "Yams", package: "Yams")
+                .product(name: "AemiYAML", package: "AemiHMMML"),
+                .product(name: "AemiJSON", package: "AemiJSON"),
+                .product(name: "AemiRegex", package: "AemiRegex"),
             ],
         ),
         .executableTarget(
             name: "GitHooksCLI",
             dependencies: [
                 "GitHooksCore",
+                .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ],
         ),
