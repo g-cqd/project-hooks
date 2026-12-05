@@ -14,15 +14,15 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
         .package(
             url: "https://github.com/g-cqd/AemiRegex.git",
-            revision: "ca02e30024cf700d81a4019d264267ba0a175c14"
+            revision: "c8ceb2a773b212d49fd97701f995ee05c39c5034"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiJSON.git",
-            revision: "7b21c68d545fb2d4b6f5a4d07865570293119f6f"
+            revision: "7c6557c35e9597ffeb47c23ca66054ca2d3fd1e7"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiHMMML.git",
-            revision: "cbcbc772938e30e801567f344af15f14cbd258b2"
+            revision: "c7900629e05de74409af6f2be7c302c06f840514"
         ),
     ],
     targets: [
