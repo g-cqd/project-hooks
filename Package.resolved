@@ -1,5 +1,5 @@
 {
-  "originHash" : "c52b717916e280bc6c7a661a1752c08aa10978037093e56cdd1cd18c1da40f3b",
+  "originHash" : "a750f2f0b633da2920ff741041c19ee2e8f748e05f7776ca3d9499bf8df00283",
   "pins" : [
     {
       "identity" : "aemi",
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHMMML.git",
       "state" : {
-        "revision" : "711d126aa84ef291da29365a8adf3952290a68fd"
+        "revision" : "5ce670c495570ff27b72613bfd0ba7949d37b4c7"
       }
     },
     {
@@ -22,7 +22,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "c8d5988a5964b046c94bb13260d3bfd5402ba334"
+        "revision" : "5acfd04534fce6244dbd98ad218ec90436f164e7"
       }
     },
     {

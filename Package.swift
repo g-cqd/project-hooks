@@ -18,11 +18,11 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/g-cqd/AemiJSON.git",
-            revision: "c8d5988a5964b046c94bb13260d3bfd5402ba334"
+            revision: "5acfd04534fce6244dbd98ad218ec90436f164e7"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiHMMML.git",
-            revision: "711d126aa84ef291da29365a8adf3952290a68fd"
+            revision: "5ce670c495570ff27b72613bfd0ba7949d37b4c7"
         ),
     ],
     targets: [
