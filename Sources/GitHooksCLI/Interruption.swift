@@ -1,5 +1,12 @@
-import Darwin
 import Synchronization
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 /// The number of the signal that interrupted the hook, or 0.
 ///
@@ -23,9 +30,15 @@ enum Interruption {
         for signal in handledSignals {
             var action = sigaction()
             // The handler only stores the signal number: an atomic store is safe in a signal handler.
-            action.__sigaction_u.__sa_handler = { interruptingSignal.store($0, ordering: .relaxed) }
+            #if canImport(Darwin)
+                action.__sigaction_u.__sa_handler = { interruptingSignal.store($0, ordering: .relaxed) }
+            #elseif canImport(Glibc)
+                action.__sigaction_handler.sa_handler = { interruptingSignal.store($0, ordering: .relaxed) }
+            #elseif canImport(Musl)
+                action.__sa_handler.sa_handler = { interruptingSignal.store($0, ordering: .relaxed) }
+            #endif
             sigemptyset(&action.sa_mask)
-            action.sa_flags = SA_RESTART
+            action.sa_flags = Int32(SA_RESTART)
             sigaction(signal, &action, nil)
         }
     }

@@ -1,4 +1,4 @@
-import CryptoKit
+import AemiDigest
 import Foundation
 
 /// Where project-hooks keeps data between runs: build directories, verification worktrees and locks.
@@ -60,12 +60,12 @@ enum HookCache {
 
     /// A hexadecimal SHA-256 of `parts`, each terminated by a NUL byte so that no two lists collide.
     static func digest(_ parts: [String]) -> String {
-        var hasher = SHA256()
+        var bytes: [UInt8] = []
         for part in parts {
-            hasher.update(data: Data(part.utf8))
-            hasher.update(data: Data([0]))
+            bytes.append(contentsOf: part.utf8)
+            bytes.append(0)
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return ContentDigest.sha256Hex(bytes)
     }
 
     /// `name` with every character outside letters, digits, `.`, `_` and `-` replaced, for use in a file name.

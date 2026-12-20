@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "ProjectHooks",
     platforms: [
-        .macOS(.v26)
+        .macOS(.v15)
     ],
     products: [
         .library(name: "GitHooksCore", targets: ["GitHooksCore"]),
@@ -12,6 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.11"),
         .package(
             url: "https://github.com/g-cqd/AemiRegex.git",
             from: "0.1.2"
@@ -38,6 +39,7 @@ let package = Package(
             name: "GitHooksCLI",
             dependencies: [
                 "GitHooksCore",
+                .product(name: "AemiDigest", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ],
