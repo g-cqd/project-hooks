@@ -12,7 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
-        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.12"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.13"),
         .package(
             url: "https://github.com/g-cqd/AemiRegex.git",
             from: "0.1.2"
