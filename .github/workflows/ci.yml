@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install Swift 6.4.2
-        uses: g-cqd/swift-ci/setup-swift@83acce2bfecbdc98a5265272a453ebb542af4ad2 # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@0d3f90bee4aa720cd04ca7350bfbc79d703e4f81 # v0.1.11
         with:
           swift-version: "6.4.2"
 
@@ -61,7 +61,7 @@ jobs:
       # yet exist. CI never commits back to the repo and never auto-bumps.
 
       - name: Install Swift 6.4.2
-        uses: g-cqd/swift-ci/setup-swift@83acce2bfecbdc98a5265272a453ebb542af4ad2 # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@0d3f90bee4aa720cd04ca7350bfbc79d703e4f81 # v0.1.11
         with:
           swift-version: "6.4.2"
 
