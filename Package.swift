@@ -12,18 +12,18 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
-        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.14"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.15"),
         .package(
             url: "https://github.com/g-cqd/AemiRegex.git",
-            from: "0.1.3"
+            from: "0.1.4"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiJSON.git",
-            from: "0.2.12"
+            from: "0.2.13"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiHMMML.git",
-            from: "0.1.6"
+            from: "0.1.7"
         ),
     ],
     targets: [
